@@ -1,0 +1,26 @@
+{
+  "name": "MultiTaskLib",
+  "version": "1.0.2",
+  "description": "A cooperative Arduino task scheduler for delayed, repeating and alternating actions.",
+  "keywords": [
+    "scheduler",
+    "task",
+    "timer",
+    "nonblocking"
+  ],
+  "authors": [
+    {
+      "name": "Luis Llamas",
+      "url": "https://www.luisllamas.es"
+    }
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/luisllamasbinaburo/Arduino-MultiTask",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luisllamasbinaburo/Arduino-MultiTask.git"
+  },
+  "frameworks": "arduino",
+  "platforms": "*",
+  "headers": "MultiTaskLib.h"
+}

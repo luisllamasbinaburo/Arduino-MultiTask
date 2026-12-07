@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-label="How MultiTask Update runs callbacks safely">
+<title>How MultiTask Update runs callbacks safely</title>
+<rect width="1000" height="300" rx="20" fill="#101d30"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="35" y="45" font-size="30" fill="#edf4ff">What happens during Update()</text>
+<rect x="35" y="88" width="200" height="125" rx="12" fill="#243b54"/>
+<text x="47" y="119" font-size="20" fill="#4fe0c0">1. Mark tasks</text>
+<text x="47" y="154" font-size="16" fill="#edf4ff">Existing slots only</text>
+<text x="47" y="184" font-size="16" fill="#adbed5">New tasks wait</text>
+<path d="M242 148 h25 l-6 -6 m6 6 l-6 6" fill="none" stroke="#adbed5" stroke-width="2"/>
+<rect x="278" y="88" width="200" height="125" rx="12" fill="#243b54"/>
+<text x="290" y="119" font-size="20" fill="#4fe0c0">2. Check time</text>
+<text x="290" y="154" font-size="16" fill="#edf4ff">Deadline reached?</text>
+<text x="290" y="184" font-size="16" fill="#adbed5">32-bit clock wrap</text>
+<path d="M485 148 h25 l-6 -6 m6 6 l-6 6" fill="none" stroke="#adbed5" stroke-width="2"/>
+<rect x="521" y="88" width="200" height="125" rx="12" fill="#243b54"/>
+<text x="533" y="119" font-size="20" fill="#4fe0c0">3. Prepare state</text>
+<text x="533" y="154" font-size="16" fill="#edf4ff">Rearm or free slot</text>
+<text x="533" y="184" font-size="16" fill="#adbed5">Before callbacks</text>
+<path d="M728 148 h25 l-6 -6 m6 6 l-6 6" fill="none" stroke="#adbed5" stroke-width="2"/>
+<rect x="764" y="88" width="200" height="125" rx="12" fill="#243b54"/>
+<text x="776" y="119" font-size="20" fill="#4fe0c0">4. Run user code</text>
+<text x="776" y="154" font-size="16" fill="#edf4ff">Action, then callback</text>
+<text x="776" y="184" font-size="16" fill="#adbed5">May add or cancel</text>
+<text x="35" y="255" font-size="18" fill="#adbed5">Each eligible task runs at most once per pass. Recursive Update() calls return immediately.</text>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="225" viewBox="0 0 1000 225" role="img" aria-label="MultiTaskLib: cooperative Arduino task scheduling">
+<title>MultiTaskLib: cooperative Arduino task scheduling</title>
+<rect width="1000" height="225" rx="20" fill="#101d30"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="44" y="75" font-size="48" fill="#edf4ff">MultiTaskLib</text>
+<text x="46" y="118" font-size="27" fill="#adbed5">Timed actions. A responsive loop.</text>
+<text x="46" y="181" font-size="19" fill="#4fe0c0">Delay  /  Repeat  /  Alternate  /  Chain</text>
+<path d="M725 52 H950" stroke="#2c405a" stroke-width="5"/>
+<circle cx="745" cy="52" r="7" fill="#4fe0c0"/>
+<circle cx="820" cy="52" r="7" fill="#4fe0c0"/>
+<circle cx="895" cy="52" r="7" fill="#4fe0c0"/>
+<path d="M725 100 H950" stroke="#2c405a" stroke-width="5"/>
+<circle cx="751" cy="100" r="7" fill="#4fe0c0"/>
+<circle cx="826" cy="100" r="7" fill="#4fe0c0"/>
+<circle cx="901" cy="100" r="7" fill="#4fe0c0"/>
+<path d="M725 148 H950" stroke="#2c405a" stroke-width="5"/>
+<circle cx="757" cy="148" r="7" fill="#4fe0c0"/>
+<circle cx="832" cy="148" r="7" fill="#4fe0c0"/>
+<circle cx="907" cy="148" r="7" fill="#4fe0c0"/>
+</g>
+</svg>
