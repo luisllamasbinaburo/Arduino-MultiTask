@@ -1,187 +1,142 @@
-/***************************************************
-Copyright (c) 2017 Luis Llamas
-(www.luisllamas.es)
-
-Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License
- ****************************************************/
- 
+/* Copyright (c) 2017 Luis Llamas (www.luisllamas.es).
+ * Licensed under Apache-2.0; see LICENSE.
+ * Updated in 1.0.2: reliable timing, task slots and callback-safe lifecycle.
+ */
 #include "MultiTaskLib.h"
-
+#include <Arduino.h>
+#include <new>
+const uint8_t MultiTask::InvalidTask;
 MultiTask::MultiTask(uint8_t capacity)
+    : _tasks(capacity ? new (std::nothrow) TaskRef[capacity] : nullptr),
+      _capacity(_tasks ? capacity : 0), _count(0), _updating(false)
 {
-	_tasks = new TaskRef[capacity];
-	for (uint8_t index = 0; index < capacity; index++)
-	{
-		_tasks[index] = nullptr;
-	}
-	_capacity = capacity;
-	_count = 0;
+    for (uint8_t index = 0; index < _capacity; ++index) _tasks[index] = nullptr;
 }
-
-uint8_t MultiTask::Capacity() const
+MultiTask::MultiTask(const MultiTask& other) : MultiTask(other._capacity)
 {
-	return _capacity;
+    for (uint8_t index = 0; index < _capacity; ++index)
+    {
+        if (!other._tasks[index]) continue;
+        _tasks[index] = new (std::nothrow) Task(*other._tasks[index]);
+        if (!_tasks[index])
+        {
+            for (uint8_t slot = 0; slot < _capacity; ++slot) removeTask(slot);
+            delete[] _tasks;
+            _tasks = nullptr;
+            _capacity = 0;
+            break;
+        }
+        _tasks[index]->ready = false;
+        ++_count;
+    }
 }
-
-uint8_t MultiTask::Count() const
+MultiTask& MultiTask::operator=(const MultiTask& other)
 {
-	return _count;
+    if (this != &other)
+    {
+        MultiTask copy(other);
+        TaskRef* tasks = _tasks;
+        const uint8_t capacity = _capacity;
+        const uint8_t count = _count;
+        _tasks = copy._tasks; _capacity = copy._capacity; _count = copy._count;
+        copy._tasks = tasks; copy._capacity = capacity; copy._count = count;
+        // Preserve the recursion guard when assigning inside an action.
+    }
+    return *this;
 }
-
+MultiTask::~MultiTask()
+{
+    for (uint8_t index = 0; index < _capacity; ++index) removeTask(index);
+    delete[] _tasks;
+}
+uint8_t MultiTask::Capacity() const { return _capacity; }
+uint8_t MultiTask::Count() const { return _count; }
+bool MultiTask::IsFull() const { return _count >= _capacity; }
+bool MultiTask::IsEmpty() const { return _count == 0; }
 uint8_t MultiTask::AddDelay(int time, Action callback)
-{
-	return addTask(time, nullptr, nullptr, 1, callback);
-}
-
+{ return addTask(time, nullptr, nullptr, 1, callback); }
 uint8_t MultiTask::AddSingle(int time, Action action)
-{
-	return addTask(time, action, nullptr, 1, nullptr);
-}
-
+{ return addTask(time, action, nullptr, 1, nullptr); }
 uint8_t MultiTask::AddSingle(int time, Action action, Action callback)
-{
-	return addTask(time, action, nullptr, 1, callback);
-}
-
+{ return addTask(time, action, nullptr, 1, callback); }
 uint8_t MultiTask::AddRepetitive(int time, Action action, unsigned int repetitions)
-{
-	return addTask(time, action, nullptr, repetitions, nullptr);
-}
-
+{ return addTask(time, action, nullptr, repetitions, nullptr); }
 uint8_t MultiTask::AddRepetitive(int time, Action action, unsigned int repetitions, Action callback)
-{
-	return addTask(time, action, nullptr, repetitions, callback);
-}
-
+{ return addTask(time, action, nullptr, repetitions, callback); }
 uint8_t MultiTask::AddContinuous(int time, Action action)
-{
-	return addTask(time, action, nullptr, 0, nullptr);
-}
-
+{ return addTask(time, action, nullptr, 0, nullptr); }
 uint8_t MultiTask::AddContinuous(int time, Action action, Action callback)
-{
-	return addTask(time, action, nullptr, 0, callback);
-}
-
+{ return addTask(time, action, nullptr, 0, callback); }
 uint8_t MultiTask::AddAlternant(int time, Action action, Action alternateAction, unsigned int repetitions)
-{
-	return addTask(time, action, alternateAction, repetitions, nullptr);
-}
-
+{ return addTask(time, action, alternateAction, repetitions, nullptr); }
 uint8_t MultiTask::AddAlternant(int time, Action action, Action alternateAction, unsigned int repetitions, Action callback)
-{
-	return addTask(time, action, alternateAction, repetitions, callback);
-}
-
+{ return addTask(time, action, alternateAction, repetitions, callback); }
 uint8_t MultiTask::AddAlternantContinuous(int time, Action action, Action alternateAction)
-{
-	return addTask(time, action, alternateAction, 0, nullptr);
-}
-
+{ return addTask(time, action, alternateAction, 0, nullptr); }
 uint8_t MultiTask::AddAlternantContinuous(int time, Action action, Action alternateAction, Action callback)
+{ return addTask(time, action, alternateAction, 0, callback); }
+uint8_t MultiTask::addTask(int time, Action action, Action alternateAction,
+                         unsigned int repetitions, Action callback)
 {
-	return addTask(time, action, alternateAction, 0, callback);
+    if (time < 0 || IsFull()) return InvalidTask;
+    for (uint8_t index = 0; index < _capacity; ++index)
+    {
+        if (_tasks[index]) continue;
+        TaskRef task = new (std::nothrow) Task();
+        if (!task) return InvalidTask;
+        task->time = static_cast<uint32_t>(time);
+        task->trigger = static_cast<uint32_t>(millis()) + task->time;
+        task->action = action; task->alternateAction = alternateAction;
+        task->repetitions = repetitions; task->callback = callback;
+        task->ready = false;
+        task->alternating = alternateAction != nullptr;
+        _tasks[index] = task;
+        ++_count;
+        return index;
+    }
+    return InvalidTask;
 }
-
-void MultiTask::Update()
-{
-	for(uint8_t index = 0; index < _capacity; index++)
-	{
-		if (_tasks[index] != nullptr)
-		{
-			bool finished = updateTask(_tasks[index]);
-
-			if (finished)
-			{
-				if (_tasks[index]->callback != nullptr) _tasks[index]->callback();
-				removeTask(index);
-			}
-		}
-	}
-}
-
-void MultiTask::CancelTask(uint8_t index)
-{
-	removeTask(index);
-}
-
-bool MultiTask::IsFull() const
-{
-	return _count >= _capacity;
-}
-
-bool MultiTask::IsEmpty() const
-{
-	return _count == 0;
-}
-
-uint8_t MultiTask::addTask(int time, Action action, Action alternateAction, unsigned int repetitions, Action callback)
-{
-	if (IsFull()) return _count;
-
-	for (uint8_t index = 0; index < _capacity; index++)
-	{
-		if (_tasks[index] == nullptr)
-		{
-			_tasks[_count] = new Task();
-			_tasks[_count]->time = time;
-			_tasks[_count]->trigger = time + millis();
-			_tasks[_count]->action = action;
-			_tasks[_count]->alternateAction = alternateAction;
-			_tasks[_count]->repetitions = repetitions;
-			_tasks[_count]->callback = callback;
-			_count++;
-			break;
-		}
-	}
-	return _count;
-}
-
-void MultiTask::rearmTask(TaskRef task, Action action, Action alternateAction, unsigned int repetitions)
-{
-	task->trigger = task->time + millis();
-	task->action = action;
-	task->alternateAction = alternateAction;
-	task->repetitions = repetitions;
-}
-
 void MultiTask::removeTask(uint8_t index)
 {
-	if (index >= _capacity) return;
-
-	delete _tasks[index];
-	_tasks[index] = nullptr;
-	--_count;
+    if (index >= _capacity || !_tasks[index]) return;
+    delete _tasks[index];
+    _tasks[index] = nullptr;
+    --_count;
 }
-
-bool MultiTask::updateTask(TaskRef task) const
+void MultiTask::CancelTask(uint8_t index) { removeTask(index); }
+void MultiTask::Update()
 {
-	unsigned long _currentMillis = millis();
-	if (static_cast<unsigned long>(_currentMillis) - task->trigger <= 0)
-		return processTask(task);
-
-	return false;
-}
-
-bool MultiTask::processTask(TaskRef task) const
-{
-	if (task->action != nullptr) task->action();
-
-	if (task->repetitions == 1) return true;
-
-	if (task->repetitions == 0)
-		if (task->alternateAction == nullptr)
-			rearmTask(task, task->action, nullptr, 0);
-		else
-			rearmTask(task, task->alternateAction, task->action, 0);
-
-	if (task->repetitions > 1)
-		if (task->alternateAction == nullptr)
-			rearmTask(task, task->action, nullptr, task->repetitions - 1);
-		else
-			rearmTask(task, task->alternateAction, task->action, task->repetitions - 1);
-
-	return false;
+    if (_updating) return;
+    _updating = true;
+    // Only tasks present at entry are eligible; callback-created tasks wait.
+    for (uint8_t index = 0; index < _capacity; ++index)
+        if (_tasks[index]) _tasks[index]->ready = true;
+    for (uint8_t index = 0; index < _capacity; ++index)
+    {
+        TaskRef task = _tasks[index];
+        if (!task || !task->ready) continue;
+        task->ready = false;
+        const uint32_t now = static_cast<uint32_t>(millis());
+        // Modular deadline comparison; check at least every 2^31 milliseconds.
+        if (static_cast<uint32_t>(now - task->trigger) > UINT32_C(0x7fffffff)) continue;
+        const Action action = task->action;
+        const bool finished = task->repetitions == 1;
+        const Action callback = finished ? task->callback : nullptr;
+        if (finished)
+            removeTask(index); // Capacity is free before invoking user code.
+        else
+        {
+            if (task->repetitions > 1) --task->repetitions;
+            task->trigger = now + task->time;
+            if (task->alternating)
+            {
+                task->action = task->alternateAction;
+                task->alternateAction = action;
+            }
+        }
+        // User code may cancel, replace or assign tasks. Never access task again.
+        if (action) action();
+        if (callback) callback();
+    }
+    _updating = false;
 }
