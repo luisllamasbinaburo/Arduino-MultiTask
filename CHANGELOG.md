@@ -14,6 +14,7 @@
 - Ignore recursive Update calls and release owned memory on destruction.
 - Copy active tasks into independent storage while preserving slots and deadlines.
 - Reject negative intervals instead of treating them as huge unsigned delays.
+- Compile LED examples on boards without LED_BUILTIN, using Serial output instead.
 
 ### Added
 - Basic, AlternatingLed, Chaining and Cancellation examples.

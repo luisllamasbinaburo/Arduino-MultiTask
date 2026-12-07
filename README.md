@@ -134,16 +134,19 @@ callbacks are not invoked on cancellation.
 
 ## Examples and boards
 
-All examples compile in the CI matrix below. Only the LED examples use hardware
-beyond USB. On boards with an active-low built-in LED, HIGH and LOW appear reversed.
+All examples compile in the CI matrix below and can be observed through USB serial.
+The LED examples also use the built-in LED when the board defines LED_BUILTIN;
+otherwise Serial messages show the alternating HIGH/LOW states. On boards with an
+active-low built-in LED, HIGH and LOW appear reversed. No GPIO pin is assumed for
+boards without a declared built-in LED.
 
 | Example | What it teaches | Hardware |
 |---|---|---|
 | [Basic](examples/Basic/Basic.ino) | Minimal periodic serial message | USB only |
-| [AlternatingLed](examples/AlternatingLed/AlternatingLed.ino) | Alternate two actions without delay | Built-in LED |
+| [AlternatingLed](examples/AlternatingLed/AlternatingLed.ino) | Alternate two actions without delay | Built-in LED when available; Serial fallback |
 | [Chaining](examples/Chaining/Chaining.ino) | Schedule a follow-up from completion at capacity one | USB only |
 | [Cancellation](examples/Cancellation/Cancellation.ino) | Keep a task ID and cancel it later | USB only |
-| [MultiTask](examples/MultiTask/MultiTask.ino) | Combine repeated serial work and LED alternation | Built-in LED |
+| [MultiTask](examples/MultiTask/MultiTask.ino) | Combine repeated serial work and LED alternation | Built-in LED when available; Serial fallback |
 
 | Platform | Compile target | Core |
 |---|---|---|
